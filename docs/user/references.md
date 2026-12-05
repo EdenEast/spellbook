@@ -18,7 +18,7 @@ reasoning effort each subagent role uses, such as `how explorer` or
 `why synthesizer`. Edit a role's line to change it. Each line lists fallbacks
 in order, so a role can prefer a Codex model and fall back to a Claude model.
 
-Installed references use `~/.agents/references/spellbook/` for all three harnesses.
+Installed references use `~/.agents/references/spellbook/` for all harnesses.
 If the installed library is missing, agents continue with available instructions
 and report the gap when relevant. Agents explain a principle's effect on a
 decision when that explanation helps assess the work.

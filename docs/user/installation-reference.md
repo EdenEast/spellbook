@@ -12,22 +12,24 @@ The selected targets determine which links the installer manages:
 | Codex global instructions | `~/.codex/AGENTS.md` | Codex |
 | Claude Code global instructions | `~/.claude/CLAUDE.md` | Claude Code |
 | Pi global instructions | `~/.pi/agent/AGENTS.md` | Pi |
+| Antigravity global instructions | `~/.gemini/AGENTS.md` | Antigravity |
 | Shared skills | `~/.agents/skills/<name>/` | Codex or Pi |
 | Claude Code skills | `~/.claude/skills/<name>/` | Claude Code |
+| Antigravity skills | `~/.gemini/config/skills/<name>/` | Antigravity |
 | Shared references | `~/.agents/references/spellbook/` | Any target |
 | Pi extensions | `~/.pi/agent/extensions/spellbook-<name>` | Pi |
 
 All instruction links point to `instructions/AGENTS.md`. The root `AGENTS.md`
 contains repository maintenance instructions.
 
-The reference destination is shared by all three agents and remains fixed even
+The reference destination is shared by all agents and remains fixed even
 when Home Manager customizes their configuration paths.
 
 ## Command options
 
 `spellbook` accepts `install`, `uninstall`, and `status`. The repeatable
-`--target codex|claude|pi` option selects agents. Without it, all three are
-selected. `--dry-run` reports planned operations without changing links or settings.
+`--target codex|claude|pi|antigravity` option selects agents. Without it, all
+four are selected. `--dry-run` reports planned operations without changing links or settings.
 
 ## Link handling
 

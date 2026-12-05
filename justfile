@@ -3,7 +3,7 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 _default:
     @just --list
 
-# Install global instructions, references, and Pi extensions; pass --target codex|claude|pi or --dry-run.
+# Install global instructions, references, and Pi extensions; pass --target codex|claude|pi|antigravity or --dry-run.
 install *args:
     node scripts/install.ts install {{args}}
 

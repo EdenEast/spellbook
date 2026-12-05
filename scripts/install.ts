@@ -3,7 +3,8 @@ import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { isDeepStrictEqual, parseEnv } from "node:util";
 
-export type Target = "codex" | "claude" | "pi";
+export const targets = ["codex", "claude", "pi", "antigravity"] as const;
+export type Target = typeof targets[number];
 type Action = "install" | "uninstall" | "status";
 type State = "installed" | "missing" | "conflict" | "stale";
 type Link = { source: string; destination: string; state: State };
@@ -41,6 +42,8 @@ function collections({ root, home, targets }: Options): Collection[] {
     codex: ".agents/skills",
     claude: ".claude/skills",
     pi: ".agents/skills",
+    // Antigravity's app and CLI both read this personal skills directory.
+    antigravity: ".gemini/config/skills",
   };
   const result: Collection[] = [...new Set(targets.map((target) => skillDestinations[target]))].map((destination) => ({
     source: join(root, "skills"), destination: join(home, destination), kind: "skill",
@@ -86,6 +89,8 @@ async function instructionLinks({ root, home, targets }: Options): Promise<Link[
     codex: ".codex/AGENTS.md",
     claude: ".claude/CLAUDE.md",
     pi: ".pi/agent/AGENTS.md",
+    // AGENTS.md avoids the GEMINI.md path that Gemini CLI also reads.
+    antigravity: ".gemini/AGENTS.md",
   };
   const links: Link[] = [];
   for (const target of new Set(targets)) {
@@ -287,18 +292,18 @@ export async function cli(args = process.argv.slice(2)): Promise<void> {
   try {
     const [action, ...flags] = args;
     if (action === "--help" || action === "-h" || flags.includes("--help") || flags.includes("-h")) {
-      console.log("Usage: spellbook install|uninstall|status [--target codex|claude|pi]... [--dry-run]\n       spellbook lint\n       spellbook upstream [record-directory]... [--to <revision>] [--offline]");
+      console.log("Usage: spellbook install|uninstall|status [--target codex|claude|pi|antigravity]... [--dry-run]\n       spellbook lint\n       spellbook upstream [record-directory]... [--to <revision>] [--offline]");
     } else {
       if (action !== "install" && action !== "uninstall" && action !== "status") throw new Error("Expected install, uninstall, status, lint, or upstream. Use --help for usage.");
-      const targets: Target[] = [];
+      const selected: Target[] = [];
       let dryRun = false;
       for (let index = 0; index < flags.length; index++) {
         const arg = flags[index];
         if (arg === "--dry-run") dryRun = true;
         else if (arg === "--target") {
           const target = flags[++index];
-          if (target !== "codex" && target !== "claude" && target !== "pi") throw new Error(`Unknown target: ${target}`);
-          targets.push(target);
+          if (!targets.includes(target as Target)) throw new Error(`Unknown target: ${target}`);
+          selected.push(target as Target);
         } else throw new Error(`Unknown argument: ${arg}`);
       }
       const root = resolve(import.meta.dirname, "..");
@@ -307,7 +312,7 @@ export async function cli(args = process.argv.slice(2)): Promise<void> {
       const t3Home = configuredT3Home === "~" ? home
         : configuredT3Home?.match(/^~[\\/]/) ? resolve(home, configuredT3Home.slice(2))
         : configuredT3Home ? resolve(configuredT3Home) : undefined;
-      const options: Options = { root, home, t3Home, targets: targets.length ? targets : ["codex", "claude", "pi"], dryRun };
+      const options: Options = { root, home, t3Home, targets: selected.length ? selected : [...targets], dryRun };
       await run(action, options);
     }
   } catch (error) {

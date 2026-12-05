@@ -28,9 +28,9 @@ The existing Just and npm shortcuts remain available.
 
 To manage installation through Nix configuration, use the [Home Manager module](docs/user/home-manager.md) instead.
 
-The installer links resources into your home directory for all three agents.
+The installer links resources into your home directory for all four agents.
 It refuses conflicting paths. To select one agent, add `--target codex`,
-`--target claude`, or `--target pi`.
+`--target claude`, `--target pi`, or `--target antigravity`.
 
 ## Documentation
 
