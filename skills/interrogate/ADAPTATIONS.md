@@ -12,8 +12,8 @@ Preserved upstream's `disable-model-invocation: true` for explicit invocation.
 Reviewers spawn through the harness's agent tool and run read-only. Each
 reviewer's model and effort come from an `interrogate reviewer <label>` role in
 the shared [model roles](../../references/models/README.md), which replaces
-upstream's `pstack-models.mdc` line and default table. Reviewer A prefers Claude
-and Reviewer B prefers OpenAI, at `high` effort.
+upstream's `pstack-models.mdc` line and default table. Reviewer A prefers Claude,
+Reviewer B prefers OpenAI, and Reviewer C prefers Google, at `high` effort.
 
 When two reviewers resolve to the same model, the skill still runs and reports
 the lost diversity. The Reviewers output line names effort as well as model, so

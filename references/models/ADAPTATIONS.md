@@ -23,7 +23,7 @@ Local decisions:
   `README.md` replaces re-running a setup skill.
 - Entries name a vendor, a model, and an effort as separate parts, instead of
   Cursor slugs that fold effort into the name. That keeps one entry usable
-  across Codex, Claude Code, Pi, and T3 Code.
+  across Codex, Claude Code, Pi, Antigravity, and T3 Code.
 - A comma-separated list is a fallback order. The first reachable entry wins,
   so one role can prefer a Codex model and fall back to a Claude model.
 - Defaults run worker roles at `low` effort on small models and judgment roles
@@ -46,7 +46,7 @@ Local decisions:
 ## Validation
 
 Checked that the roles match the role names in the `how`, `why`, `interrogate`,
-`arena`, `architect`, and `automate-me` skills,
+`arena`, `architect`, `automate-me`, and `brainstorm` skills,
 that every default model appears in T3 Code's live provider catalog on
-2026-10-17, and that the upstream license is unchanged. This does not prove each
+2026-12-05, and that the upstream license is unchanged. This does not prove each
 harness's native subagent tool accepts every model or effort.
