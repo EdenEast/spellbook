@@ -37,7 +37,7 @@ spellbook install
 spellbook status
 ```
 
-Use `--target codex`, `--target claude`, or `--target pi` to select installation
+Use `--target codex`, `--target claude`, `--target pi`, or `--target antigravity` to select installation
 targets. Installation manages availability; it does not fetch or merge upstream
 changes. Reload or restart the harness session and confirm that the skill is
 discovered. See [installation paths and behavior](installation-reference.md)

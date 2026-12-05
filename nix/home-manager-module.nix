@@ -43,8 +43,8 @@ in {
       description = "Spellbook source tree containing instructions/, skills/, references/, and pi/extensions/.";
     };
     targets = lib.mkOption {
-      type = lib.types.listOf (lib.types.enum ["codex" "claude" "pi"]);
-      default = ["codex" "claude" "pi"];
+      type = lib.types.listOf (lib.types.enum ["codex" "claude" "pi" "antigravity"]);
+      default = ["codex" "claude" "pi" "antigravity"];
       description = "Harnesses to configure.";
     };
     claudeDir = lib.mkOption {
@@ -70,8 +70,10 @@ in {
       (lib.mkIf (enabled "codex") (instructionLinks "${cfg.codexDir}/AGENTS.md"))
       (lib.mkIf (enabled "claude") (instructionLinks "${cfg.claudeDir}/CLAUDE.md"))
       (lib.mkIf (enabled "pi") (instructionLinks "${cfg.piDir}/AGENTS.md"))
+      (lib.mkIf (enabled "antigravity") (instructionLinks ".gemini/AGENTS.md"))
       (lib.mkIf (enabled "codex" || enabled "pi") (skillLinks ".agents"))
       (lib.mkIf (enabled "claude") (skillLinks cfg.claudeDir))
+      (lib.mkIf (enabled "antigravity") (skillLinks ".gemini/config"))
       (lib.mkIf (enabled "pi") extensionLinks)
     ];
   };

@@ -46,14 +46,14 @@ and conflict rules.
 
 ## Select agents
 
-By default, the installer selects Codex, Claude Code, and Pi. Use repeatable
+By default, the installer selects Codex, Claude Code, Pi, and Antigravity. Use repeatable
 `--target` flags to select a subset:
 
 ```sh
 spellbook install --target codex --target claude
 ```
 
-Any selected agent also manages the shared reference link used by all three agents.
+Any selected agent also manages the shared reference link used by all agents.
 
 Selecting Claude Code also configures Code Mode for new terminal sessions in
 `~/.claude/settings.json`, preserving other settings and environment variables.

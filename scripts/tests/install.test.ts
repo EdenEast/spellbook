@@ -36,7 +36,7 @@ async function references(options: Options) {
 }
 
 test("each target shares readable references", async (t) => {
-  for (const target of ["codex", "claude", "pi"] as const) {
+  for (const target of ["codex", "claude", "pi", "antigravity"] as const) {
     const options = { ...await fixture(t), targets: [target, target] };
     const source = await references(options);
     const destination = join(options.home, ".agents/references/spellbook");
@@ -111,6 +111,7 @@ test("global instructions follow target selection and support dry run, status, a
     ["codex", ".codex/AGENTS.md"],
     ["claude", ".claude/CLAUDE.md"],
     ["pi", ".pi/agent/AGENTS.md"],
+    ["antigravity", ".gemini/AGENTS.md"],
   ] as const) {
     const selected = { ...options, targets: [target, target] };
     await run("install", selected);
@@ -119,7 +120,7 @@ test("global instructions follow target selection and support dry run, status, a
     assert.deepEqual(await plan(selected), [{ source, destination: join(options.home, destination), state: "installed" }]);
     await run("status", selected);
     await run("uninstall", selected);
-    assert.deepEqual(await readdir(join(options.home, destination, "..")), target === "codex" ? [] : ["settings.json"]);
+    assert.deepEqual(await readdir(join(options.home, destination, "..")), target === "codex" || target === "antigravity" ? [] : ["settings.json"]);
   }
 });
 
@@ -249,7 +250,7 @@ test("CLI exposes resource options and rejects the removed selector without writ
   });
   const help = invoke(["--help"]);
   assert.equal(help.status, 0);
-  assert.match(help.stdout, /--target codex\|claude\|pi/);
+  assert.match(help.stdout, /--target codex\|claude\|pi\|antigravity/);
   assert.doesNotMatch(help.stdout, /--select/);
   const result = invoke(["install", "--select"]);
   assert.equal(result.status, 1);
@@ -268,6 +269,7 @@ async function skill(options: Options, name = "example") {
 test("skills install complete trees for selected targets without exposing references as skills", async (t) => {
   for (const [target, directory] of [
     ["codex", ".agents/skills"], ["claude", ".claude/skills"], ["pi", ".agents/skills"],
+    ["antigravity", ".gemini/config/skills"],
   ] as const) {
     const options = { ...await fixture(t), targets: [target, target] };
     const source = await skill(options);

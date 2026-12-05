@@ -9,7 +9,7 @@ Manager configuration:
 
   programs.spellbook = {
     enable = true;
-    targets = [ "codex" "claude" "pi" ];
+    targets = [ "codex" "claude" "pi" "antigravity" ];
     # Defaults, relative to your home directory:
     # codexDir = ".codex";
     # claudeDir = ".claude";
@@ -35,7 +35,7 @@ These options live under `programs.spellbook`:
 | --- | --- | --- |
 | `enable` | `false` | Enable resource links. |
 | `source` | Spellbook flake source | Source tree containing the resources. |
-| `targets` | `[ "codex" "claude" "pi" ]` | Agents to configure. |
+| `targets` | `[ "codex" "claude" "pi" "antigravity" ]` | Agents to configure. |
 | `codexDir` | `".codex"` | Codex configuration directory. |
 | `claudeDir` | `".claude"` | Claude Code configuration directory. |
 | `piDir` | `".pi/agent"` | Pi agent directory. |
@@ -45,6 +45,7 @@ use `.agents/references/spellbook` when at least one target is selected.
 
 Skills use the same discovery rules and names as the checkout installer.
 Codex and Pi share `.agents/skills/`; Claude uses `${claudeDir}/skills/`.
+Antigravity uses `.gemini/AGENTS.md` and `.gemini/config/skills/`.
 The shared skill directory is fixed, like the shared reference location.
 
 The module links individual resources from the pinned source. It does not install
