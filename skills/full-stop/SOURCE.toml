@@ -1,0 +1,12 @@
+schema_version = 1
+mode = "adopt"
+
+[upstream]
+repository = "https://github.com/t3dotgg/tstack.git"
+path = "skills/full-stop"
+base_revision = "1a1d7b076a633d31a33b2f3b984b7f9a9351246d"
+license = "../../licenses/t3dotgg-tstack.txt"
+
+[upstream.files]
+"SKILL.md" = "skills/full-stop/SKILL.md"
+"agents/openai.yaml" = "skills/full-stop/agents/openai.yaml"

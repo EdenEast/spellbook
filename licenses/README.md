@@ -11,7 +11,7 @@ adapted from a source points here from its `SOURCE.toml` `license` field.
 | [hardikpandya-stop-slop.txt](hardikpandya-stop-slop.txt) | [hardikpandya/stop-slop](https://github.com/hardikpandya/stop-slop) `LICENSE` | `8da1f030185bdfe8471220585162991eaeb970e9` | `skills/unslop` |
 | [obra-superpowers.txt](obra-superpowers.txt) | [obra/superpowers](https://github.com/obra/superpowers) `LICENSE` | `bb92a77741419a4ab5f06e711a283343f1ada0c3` | `skills/brainstorm`, `skills/writing-for-agents` |
 | [addyosmani-agent-skills.txt](addyosmani-agent-skills.txt) | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) `LICENSE` | `aeac41d4d005999432bb7312f7ff06383a91d59d` | `skills/brainstorm`, `skills/writing-for-agents` |
-| [t3dotgg-tstack.txt](t3dotgg-tstack.txt) | [t3dotgg/tstack](https://github.com/t3dotgg/tstack) `LICENSE` | `1a1d7b076a633d31a33b2f3b984b7f9a9351246d` | `skills/council` |
+| [t3dotgg-tstack.txt](t3dotgg-tstack.txt) | [t3dotgg/tstack](https://github.com/t3dotgg/tstack) `LICENSE` | `1a1d7b076a633d31a33b2f3b984b7f9a9351246d` | `skills/council`, `skills/full-send`, `skills/full-stop` |
 
 When a source update changes its license, update the file here and record the
 change in each affected `ADAPTATIONS.md`. Add a file for a new source; keep one
