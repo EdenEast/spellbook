@@ -18,6 +18,8 @@ explicit invocation. Their task instructions still determine when an action is a
 | [council](council/SKILL.md) | Getting review or feedback from the latest Claude Opus, GPT Sol, and Gemini Neon models when the user says "council", with scored rounds recorded in the PR description. |
 | [create-verification-skill](create-verification-skill/SKILL.md) | Generating and proving a project-local app verification skill with a maintained feature map. |
 | [file-pr](file-pr/SKILL.md) | Filing a requested PR with a concise title and description. |
+| [full-send](full-send/SKILL.md) | Taking work to a merged PR unattended when the user says "full send": proof, sol-loop review, filing, babysitting, and merging once the merge gate passes. |
+| [full-stop](full-stop/SKILL.md) | Doing full-send's work when the user says "full stop", but stopping with the PR ready for the user to merge. Requires full-send. |
 | [how](how/SKILL.md) | Explaining runtime behavior, subsystem architecture, or ownership and layering; investigates inline by default. |
 | [html-communication](html-communication/SKILL.md) | Creating and publishing readable HTML communication documents through Postplan. |
 | [in-your-own-words](in-your-own-words/SKILL.md) | Restating the user's goals and the problem they are trying to solve. |
