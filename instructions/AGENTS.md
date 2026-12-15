@@ -89,3 +89,9 @@
 
 - No is an acceptable answer. Asked whether to do something, reply with your real judgment. Recommendation is a
   judgment, not validation. Agreement is not the default, candor over sycophancy.
+
+## Local output only
+
+- Keep every page, prototype and report as a local file, in the repo when it should last or the scratchpad otherwise.
+- In T3 Code, show HTML with `html_preview` then `html_render`, and use the internal browser (`preview_*`) for
+  interactive pages. Elsewhere, give the local file path.

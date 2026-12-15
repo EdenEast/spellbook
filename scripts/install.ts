@@ -183,8 +183,22 @@ async function piSettings(options: Options) {
   }
   const disabledExtension = extensions?.includes("-builtin:codemode");
   if (extensions && disabledExtension) settings.extensions = extensions.filter((entry) => entry !== "-builtin:codemode");
-  return { path, content: `${JSON.stringify(settings, null, 2)}\n`, changed: !enabled || disabledExtension };
+  return { path, content: `${JSON.stringify(settings, null, 2)}\n`, changed: !enabled || disabledExtension, messages: codemodeMessages };
 }
+
+/**
+ * Claude Code tools that publish to claude.ai. Denied so agent output stays on this machine;
+ * a deny rule blocks the call even in bypass-permissions mode.
+ */
+export const CLAUDE_DENIED_TOOLS = [
+  "Artifact",
+  "ArtifactComments",
+  "ArtifactData",
+  "mcp__claude-artifacts",
+  "mcp__claude_ai_Claude_Docs",
+];
+
+const codemodeMessages = { install: "enable codemode", missing: "codemode not configured", configured: "codemode configured" };
 
 async function claudeSettings(options: Options) {
   if (!options.targets.includes("claude")) return undefined;
@@ -194,6 +208,8 @@ async function claudeSettings(options: Options) {
   const original = existing ? await readFile(path, "utf8") : undefined;
   let settings: Record<string, unknown>;
   let env: Record<string, unknown>;
+  let permissions: Record<string, unknown>;
+  let deny: string[];
   try {
     const parsed: unknown = original === undefined ? {} : JSON.parse(original);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("expected a JSON object");
@@ -203,12 +219,29 @@ async function claudeSettings(options: Options) {
       throw new Error("env must be a JSON object");
     }
     env = (value ?? {}) as Record<string, unknown>;
+    const perms = settings.permissions;
+    if (perms !== undefined && (!perms || typeof perms !== "object" || Array.isArray(perms))) {
+      throw new Error("permissions must be a JSON object");
+    }
+    permissions = (perms ?? {}) as Record<string, unknown>;
+    const list = permissions.deny;
+    if (list !== undefined && (!Array.isArray(list) || list.some((rule) => typeof rule !== "string"))) {
+      throw new Error("permissions.deny must be an array of strings");
+    }
+    deny = (list ?? []) as string[];
   } catch (error) {
     throw new Error(`Invalid Claude settings at ${path}: ${error instanceof Error ? error.message : error}`);
   }
-  const changed = env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE !== "1";
+  const missing = CLAUDE_DENIED_TOOLS.filter((tool) => !deny.includes(tool));
+  const changed = env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE !== "1" || missing.length > 0;
   settings.env = { ...env, CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: "1" };
-  return { path, content: `${JSON.stringify(settings, null, 2)}\n`, changed };
+  settings.permissions = { ...permissions, deny: [...deny, ...missing] };
+  const messages = {
+    install: "enable codemode and block claude.ai publishing",
+    missing: "codemode or claude.ai publishing block not configured",
+    configured: "codemode and claude.ai publishing block configured",
+  };
+  return { path, content: `${JSON.stringify(settings, null, 2)}\n`, changed, messages };
 }
 
 async function t3ServiceEnvironment({ home, t3Home, targets }: Options) {
@@ -223,7 +256,12 @@ async function t3ServiceEnvironment({ home, t3Home, targets }: Options) {
   if (existing && !existing.isFile()) throw new Error(`Expected a regular T3 Code service environment file: ${path}`);
   const original = existing ? await readFile(path, "utf8") : "";
   const env = parseEnv(original);
-  if (env.T3CODE_TELEMETRY_ENABLED === "false") return { path, content: original, changed: false };
+  const messages = {
+    install: "disable T3 Code service telemetry",
+    missing: "T3 Code service telemetry opt-out not configured",
+    configured: "T3 Code service telemetry opt-out configured",
+  };
+  if (env.T3CODE_TELEMETRY_ENABLED === "false") return { path, content: original, changed: false, messages };
 
   // T3's launcher uses Node's dotenv parser: the last assignment wins.
   // Append rather than risk editing an assignment inside a multiline value.
@@ -233,7 +271,7 @@ async function t3ServiceEnvironment({ home, t3Home, targets }: Options) {
   if (!isDeepStrictEqual(parseEnv(content), { ...env, T3CODE_TELEMETRY_ENABLED: "false" })) {
     throw new Error(`Cannot safely set T3 Code telemetry in ${path}. Check the dotenv syntax.`);
   }
-  return { path, content, changed: true };
+  return { path, content, changed: true, messages };
 }
 
 export async function run(action: Action, options: Options): Promise<void> {
@@ -246,18 +284,12 @@ export async function run(action: Action, options: Options): Promise<void> {
   }
   // Validate settings before creating any links, just like resource conflicts.
   const settings = action !== "uninstall"
-    ? [await piSettings(options), await claudeSettings(options)].filter((entry) => entry !== undefined)
+    ? [await piSettings(options), await claudeSettings(options), await t3ServiceEnvironment(options)]
+      .filter((entry) => entry !== undefined)
     : [];
   for (const entry of settings) {
-    log(`${options.dryRun ? "DRY RUN " : ""}${entry.changed ? action === "install" ? "enable codemode" : "codemode not configured" : "codemode configured"}: ${entry.path}`);
-  }
-  const t3 = action !== "uninstall" ? await t3ServiceEnvironment(options) : undefined;
-  if (t3) {
-    const message = t3.changed
-      ? action === "install" ? "disable T3 Code service telemetry" : "T3 Code service telemetry opt-out not configured"
-      : "T3 Code service telemetry opt-out configured";
-    log(`${options.dryRun ? "DRY RUN " : ""}${message}: ${t3.path}`);
-    settings.push(t3);
+    const { install, missing, configured } = entry.messages;
+    log(`${options.dryRun ? "DRY RUN " : ""}${entry.changed ? action === "install" ? install : missing : configured}: ${entry.path}`);
   }
   if (!links.length && !settings.length) log("No instructions, skills, references, or extensions to manage.");
   for (const link of links) {

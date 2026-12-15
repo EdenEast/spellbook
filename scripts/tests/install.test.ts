@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { parseEnv } from "node:util";
 import type { TestContext } from "node:test";
-import { plan, run } from "../install.ts";
+import { CLAUDE_DENIED_TOOLS, plan, run } from "../install.ts";
 import type { Options } from "../install.ts";
 import { spawnSync } from "node:child_process";
 
@@ -169,7 +169,26 @@ test("empty collections configure T3 service telemetry and only the selected Cod
   });
   assert.deepEqual(JSON.parse(await readFile(join(options.home, ".claude/settings.json"), "utf8")), {
     env: { CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: "1" },
+    permissions: { deny: CLAUDE_DENIED_TOOLS },
   });
+});
+
+test("Claude settings block claude.ai publishing and keep the user's own rules", async (t) => {
+  const options = await fixture(t);
+  const path = join(options.home, ".claude/settings.json");
+  await mkdir(join(options.home, ".claude"), { recursive: true });
+  await writeFile(path, JSON.stringify({ tui: "fullscreen", permissions: { allow: ["Bash(ls)"], deny: ["WebFetch", "Artifact"] } }));
+  await run("install", { ...options, targets: ["claude"] });
+  const settings = JSON.parse(await readFile(path, "utf8"));
+  assert.equal(settings.tui, "fullscreen");
+  assert.deepEqual(settings.permissions.allow, ["Bash(ls)"]);
+  assert.deepEqual(settings.permissions.deny, ["WebFetch", "Artifact", ...CLAUDE_DENIED_TOOLS.filter((tool) => tool !== "Artifact")]);
+  const written = await readFile(path, "utf8");
+  await run("install", { ...options, targets: ["claude"] });
+  assert.equal(await readFile(path, "utf8"), written);
+
+  await writeFile(path, JSON.stringify({ permissions: { deny: "Artifact" } }));
+  await assert.rejects(run("install", { ...options, targets: ["claude"] }), /permissions.deny must be an array of strings/);
 });
 
 test("T3 service opt-out preserves other settings and survives reinstall and uninstall", async (t) => {
