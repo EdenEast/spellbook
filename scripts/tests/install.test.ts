@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, readdir, readlink, rm, symlink, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readFile, readdir, readlink, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -305,7 +305,12 @@ test("skills install complete trees for selected targets without exposing refere
     await run("install", options);
     await run("install", options);
     const destination = join(options.home, directory, "example");
-    assert.equal(await readlink(destination), source);
+    if (target === "antigravity") {
+      const info = await lstat(destination);
+      assert.ok(info.isDirectory() && !info.isSymbolicLink());
+    } else {
+      assert.equal(await readlink(destination), source);
+    }
     assert.equal(await readFile(join(destination, "scripts/check.txt"), "utf8"), "supporting resource\n");
     assert.deepEqual(await readdir(join(options.home, directory)), ["example"]);
     assert.equal((await plan(options)).length, 2);
@@ -371,4 +376,50 @@ test("Codex and Pi reconcile one shared skill link while Claude has its own", as
   assert.equal(await readFile(join(options.home, ".claude/skills/example/scripts/check.txt"), "utf8"), "supporting resource\n");
   await run("install", { ...options, targets: ["codex"] });
   assert.ok((await plan(options)).every((link) => link.state === "installed"));
+});
+
+test("Antigravity copied skills update on source changes, migrate legacy symlinks, and preserve foreign directories", async (t) => {
+  const options = { ...await fixture(t), targets: ["antigravity" as const] };
+  const source = await skill(options);
+  const destination = join(options.home, ".gemini/config/skills/example");
+
+  // Legacy symlinks from earlier installer versions migrate cleanly on install.
+  await mkdir(join(options.home, ".gemini/config/skills"), { recursive: true });
+  await symlink(source, destination, "dir");
+  assert.deepEqual(await plan(options), [{ source, destination, state: "outdated" }]);
+  await run("install", { ...options, dryRun: true });
+  assert.ok((await lstat(destination)).isSymbolicLink());
+  await run("install", options);
+  assert.ok((await lstat(destination)).isDirectory());
+  assert.ok(!(await lstat(destination)).isSymbolicLink());
+  assert.deepEqual(await plan(options), [{ source, destination, state: "installed" }]);
+
+  // Editing or adding source files marks the copy outdated and reinstall refreshes it.
+  await writeFile(join(source, "scripts/check.txt"), "updated resource\n");
+  await writeFile(join(source, "extra.md"), "extra\n");
+  assert.deepEqual(await plan(options), [{ source, destination, state: "outdated" }]);
+  await run("install", options);
+  assert.equal(await readFile(join(destination, "scripts/check.txt"), "utf8"), "updated resource\n");
+  assert.equal(await readFile(join(destination, "extra.md"), "utf8"), "extra\n");
+  assert.deepEqual(await plan(options), [{ source, destination, state: "installed" }]);
+
+  // Removing a source file marks the copy outdated and reinstall prunes it.
+  await rm(join(source, "extra.md"));
+  assert.deepEqual(await plan(options), [{ source, destination, state: "outdated" }]);
+  await run("install", options);
+  await assert.rejects(lstat(join(destination, "extra.md")));
+
+  // Deleting the source skill leaves a stale copy that install or uninstall cleans up.
+  await rm(source, { recursive: true });
+  assert.deepEqual(await plan(options), [{ source, destination, state: "stale" }]);
+  await run("install", options);
+  assert.deepEqual(await readdir(join(options.home, ".gemini/config/skills")), []);
+
+  // Unowned directories are preserved as conflicts.
+  await skill(options);
+  await mkdir(destination, { recursive: true });
+  await writeFile(join(destination, "SKILL.md"), "personal skill\n");
+  await assert.rejects(run("install", options), /conflict/);
+  await run("uninstall", options);
+  assert.equal(await readFile(join(destination, "SKILL.md"), "utf8"), "personal skill\n");
 });

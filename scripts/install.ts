@@ -1,4 +1,4 @@
-import { lstat, mkdir, mkdtemp, readFile, readdir, readlink, rename, rm, symlink, unlink, writeFile } from "node:fs/promises";
+import { cp, lstat, mkdir, mkdtemp, readFile, readdir, readlink, rename, rm, symlink, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { isDeepStrictEqual, parseEnv } from "node:util";
@@ -6,9 +6,13 @@ import { isDeepStrictEqual, parseEnv } from "node:util";
 export const targets = ["codex", "claude", "pi", "antigravity"] as const;
 export type Target = typeof targets[number];
 type Action = "install" | "uninstall" | "status";
-type State = "installed" | "missing" | "conflict" | "stale";
+type State = "installed" | "missing" | "outdated" | "conflict" | "stale";
+type Mode = "symlink" | "copy";
 type Link = { source: string; destination: string; state: State };
-type Collection = { source: string; destination: string; kind: "skill" | "extension" };
+type Resource = Link & { mode: Mode };
+type Collection = { source: string; destination: string; kind: "skill" | "extension"; mode: Mode };
+
+const SOURCE_MARKER = ".spellbook-source";
 
 export type Options = {
   root: string;
@@ -38,18 +42,26 @@ async function entries(path: string) {
 }
 
 function collections({ root, home, targets }: Options): Collection[] {
-  const skillDestinations: Record<Target, string> = {
-    codex: ".agents/skills",
-    claude: ".claude/skills",
-    pi: ".agents/skills",
-    // Antigravity's app and CLI both read this personal skills directory.
-    antigravity: ".gemini/config/skills",
+  const skillDestinations: Record<Target, { path: string; mode: Mode }> = {
+    codex: { path: ".agents/skills", mode: "symlink" },
+    claude: { path: ".claude/skills", mode: "symlink" },
+    pi: { path: ".agents/skills", mode: "symlink" },
+    // Antigravity's app and CLI read this personal skills directory.
+    // Temporary workaround until https://github.com/pingdotgg/t3code/pull/53393 lands:
+    // copy instead of symlinking so T3 Code's junctioned Antigravity config
+    // does not trip Antigravity's hardcoded boundary check on symlink escapes.
+    antigravity: { path: ".gemini/config/skills", mode: "copy" },
   };
-  const result: Collection[] = [...new Set(targets.map((target) => skillDestinations[target]))].map((destination) => ({
-    source: join(root, "skills"), destination: join(home, destination), kind: "skill",
-  }));
+  const seen = new Set<string>();
+  const result: Collection[] = [];
+  for (const target of targets) {
+    const { path, mode } = skillDestinations[target];
+    if (seen.has(path)) continue;
+    seen.add(path);
+    result.push({ source: join(root, "skills"), destination: join(home, path), kind: "skill", mode });
+  }
   if (targets.includes("pi")) {
-    result.push({ source: join(root, "pi/extensions"), destination: join(home, ".pi/agent/extensions"), kind: "extension" });
+    result.push({ source: join(root, "pi/extensions"), destination: join(home, ".pi/agent/extensions"), kind: "extension", mode: "symlink" });
   }
   return result;
 }
@@ -80,6 +92,46 @@ async function discover(collection: Collection): Promise<string[]> {
 async function linkTarget(path: string): Promise<string | undefined> {
   if (!(await stat(path))?.isSymbolicLink()) return undefined;
   return resolve(dirname(path), await readlink(path));
+}
+
+async function copiedSource(path: string): Promise<string | undefined> {
+  if (!(await stat(path))?.isDirectory()) return undefined;
+  const marker = join(path, SOURCE_MARKER);
+  if (!(await stat(marker))?.isFile()) return undefined;
+  const content = (await readFile(marker, "utf8")).trim();
+  return content || undefined;
+}
+
+async function ownedSource(path: string): Promise<{ kind: Mode; source: string } | undefined> {
+  const target = await linkTarget(path);
+  if (target) return { kind: "symlink", source: target };
+  const source = await copiedSource(path);
+  if (source) return { kind: "copy", source };
+  return undefined;
+}
+
+async function treesMatch(source: string, destination: string, isRoot = true): Promise<boolean> {
+  const sourceEntries = (await entries(source)).sort((a, b) => a.name.localeCompare(b.name));
+  const destEntries = (await entries(destination))
+    .filter((entry) => !(isRoot && entry.name === SOURCE_MARKER))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  if (sourceEntries.length !== destEntries.length) return false;
+  for (let index = 0; index < sourceEntries.length; index++) {
+    const left = sourceEntries[index];
+    const right = destEntries[index];
+    if (left.name !== right.name) return false;
+    const leftPath = join(source, left.name);
+    const rightPath = join(destination, right.name);
+    if (left.isDirectory() && right.isDirectory()) {
+      if (!(await treesMatch(leftPath, rightPath, false))) return false;
+    } else if (left.isFile() && right.isFile()) {
+      const [leftBytes, rightBytes] = await Promise.all([readFile(leftPath), readFile(rightPath)]);
+      if (!leftBytes.equals(rightBytes)) return false;
+    } else {
+      return false;
+    }
+  }
+  return true;
 }
 
 async function instructionLinks({ root, home, targets }: Options): Promise<Link[]> {
@@ -121,8 +173,11 @@ async function referenceLinks({ root, home, targets }: Options): Promise<Link[]>
   return [{ source, destination, state }];
 }
 
-export async function plan(options: Options): Promise<Link[]> {
-  const links = [...await instructionLinks(options), ...await referenceLinks(options)];
+async function planResources(options: Options): Promise<Resource[]> {
+  const resources: Resource[] = [
+    ...(await instructionLinks(options)).map((link) => ({ ...link, mode: "symlink" as const })),
+    ...(await referenceLinks(options)).map((link) => ({ ...link, mode: "symlink" as const })),
+  ];
   for (const collection of collections(options)) {
     const names = await discover(collection);
     const destinationStat = await stat(collection.destination);
@@ -135,21 +190,40 @@ export async function plan(options: Options): Promise<Link[]> {
       const source = resolve(collection.source, name);
       const destination = join(collection.destination, nameAtDestination(name));
       wanted.add(destination);
-      const state = (await linkTarget(destination)) === source ? "installed"
-        : (await stat(destination)) ? "conflict" : "missing";
-      links.push({ source, destination, state });
+      let state: State;
+      if (collection.mode === "symlink") {
+        state = (await linkTarget(destination)) === source ? "installed"
+          : (await stat(destination)) ? "conflict" : "missing";
+      } else if (!(await stat(destination))) {
+        state = "missing";
+      } else if ((await linkTarget(destination)) === source) {
+        // Migrate legacy symlinks created by earlier installer versions to copies.
+        state = "outdated";
+      } else if ((await copiedSource(destination)) === source) {
+        state = (await treesMatch(source, destination)) ? "installed" : "outdated";
+      } else {
+        state = "conflict";
+      }
+      resources.push({ source, destination, state, mode: collection.mode });
     }
-    // Inspect link text, so deleted source files can still be uninstalled.
+    // Inspect ownership metadata, so deleted source files can still be uninstalled.
     for (const entry of await entries(collection.destination)) {
+      if (entry.name.startsWith(".")) continue;
       const destination = join(collection.destination, entry.name);
       if (wanted.has(destination)) continue;
-      const source = await linkTarget(destination);
-      if (source && dirname(source) === resolve(collection.source) && entry.name === nameAtDestination(basename(source))) {
-        links.push({ source, destination, state: "stale" });
+      const owned = collection.mode === "copy"
+        ? await ownedSource(destination)
+        : await linkTarget(destination).then((source) => source ? { kind: "symlink" as const, source } : undefined);
+      if (owned && dirname(owned.source) === resolve(collection.source) && entry.name === nameAtDestination(basename(owned.source))) {
+        resources.push({ source: owned.source, destination, state: "stale", mode: collection.mode });
       }
     }
   }
-  return links;
+  return resources;
+}
+
+export async function plan(options: Options): Promise<Link[]> {
+  return (await planResources(options)).map(({ source, destination, state }) => ({ source, destination, state }));
 }
 
 async function piSettings(options: Options) {
@@ -275,14 +349,14 @@ async function t3ServiceEnvironment({ home, t3Home, targets }: Options) {
 }
 
 export async function run(action: Action, options: Options): Promise<void> {
-  const links = await plan(options);
+  const resources = await planResources(options);
   const log = options.log ?? console.log;
-  const conflicts = links.filter((link) => link.state === "conflict");
-  // Preflight every target before changing any links.
+  const conflicts = resources.filter((resource) => resource.state === "conflict");
+  // Preflight every target before changing any resources.
   if (action === "install" && conflicts.length) {
-    throw new Error(`Existing paths conflict with installation:\n${conflicts.map((link) => link.destination).join("\n")}`);
+    throw new Error(`Existing paths conflict with installation:\n${conflicts.map((resource) => resource.destination).join("\n")}`);
   }
-  // Validate settings before creating any links, just like resource conflicts.
+  // Validate settings before creating any resources, just like resource conflicts.
   const settings = action !== "uninstall"
     ? [await piSettings(options), await claudeSettings(options), await t3ServiceEnvironment(options)]
       .filter((entry) => entry !== undefined)
@@ -291,19 +365,45 @@ export async function run(action: Action, options: Options): Promise<void> {
     const { install, missing, configured } = entry.messages;
     log(`${options.dryRun ? "DRY RUN " : ""}${entry.changed ? action === "install" ? install : missing : configured}: ${entry.path}`);
   }
-  if (!links.length && !settings.length) log("No instructions, skills, references, or extensions to manage.");
-  for (const link of links) {
-    const remove = (action === "uninstall" && link.state === "installed") || (action !== "status" && link.state === "stale");
-    const add = action === "install" && link.state === "missing";
-    log(`${options.dryRun ? "DRY RUN " : ""}${remove ? "remove" : add ? "link" : link.state}: ${link.destination} -> ${link.source}`);
+  if (!resources.length && !settings.length) log("No instructions, skills, references, or extensions to manage.");
+  for (const resource of resources) {
+    const remove = (action === "uninstall" && (resource.state === "installed" || resource.state === "outdated"))
+      || (action !== "status" && resource.state === "stale");
+    const write = action === "install" && (resource.state === "missing" || resource.state === "outdated");
+    const label = remove ? "remove"
+      : write ? (resource.mode === "copy" ? (resource.state === "outdated" ? "update" : "copy") : "link")
+      : resource.state;
+    log(`${options.dryRun ? "DRY RUN " : ""}${label}: ${resource.destination} -> ${resource.source}`);
     if (options.dryRun) continue;
     if (remove) {
-      if (await linkTarget(link.destination) !== link.source) throw new Error(`Link changed during operation: ${link.destination}`);
-      await unlink(link.destination);
+      const owned = resource.mode === "copy"
+        ? await ownedSource(resource.destination)
+        : await linkTarget(resource.destination).then((source) => source ? { kind: "symlink" as const, source } : undefined);
+      if (owned?.source !== resource.source) throw new Error(`Resource changed during operation: ${resource.destination}`);
+      if (owned.kind === "symlink") await unlink(resource.destination);
+      else await rm(resource.destination, { recursive: true, force: true });
     }
-    if (add) {
-      await mkdir(dirname(link.destination), { recursive: true });
-      await symlink(link.source, link.destination, (await stat(link.source))?.isDirectory() ? "dir" : "file");
+    if (write) {
+      await mkdir(dirname(resource.destination), { recursive: true });
+      if (resource.mode === "symlink") {
+        await symlink(resource.source, resource.destination, (await stat(resource.source))?.isDirectory() ? "dir" : "file");
+      } else {
+        const staging = await mkdtemp(join(dirname(resource.destination), ".spellbook-skill-"));
+        try {
+          const staged = join(staging, basename(resource.destination));
+          await cp(resource.source, staged, { recursive: true });
+          await writeFile(join(staged, SOURCE_MARKER), `${resource.source}\n`);
+          if (resource.state === "outdated") {
+            const owned = await ownedSource(resource.destination);
+            if (owned?.source !== resource.source) throw new Error(`Resource changed during operation: ${resource.destination}`);
+            if (owned.kind === "symlink") await unlink(resource.destination);
+            else await rm(resource.destination, { recursive: true, force: true });
+          }
+          await rename(staged, resource.destination);
+        } finally {
+          await rm(staging, { recursive: true, force: true });
+        }
+      }
     }
   }
   for (const entry of settings) {

@@ -33,7 +33,13 @@ four are selected. `--dry-run` reports planned operations without changing links
 
 ## Link handling
 
-The checkout installer links individual instructions, skill directories, and extensions.
+The checkout installer links individual instructions, skill directories, and extensions,
+except Antigravity skills, which it temporarily copies into `~/.gemini/config/skills/<name>/`
+with a `.spellbook-source` marker so Antigravity's boundary check accepts them when T3 Code
+junctions its config skills directory (tracked upstream in
+[pingdotgg/t3code#53393](https://github.com/pingdotgg/t3code/pull/53393)). Re-run `install`
+after editing skills to refresh Antigravity copies; legacy Antigravity skill symlinks
+migrate automatically on reinstall.
 Skills are visible, immediate child directories of `skills/` containing a regular
 `SKILL.md`; supporting files travel with the directory. Other entries are ignored.
 Both adapted and adopted skills install identically. Installed skill names and
@@ -43,12 +49,12 @@ A skill installed for either is visible to both harnesses on that account.
 It links the shared reference directory as one resource.
 
 The installer checks all selected destinations for conflicts before creating
-links. Resource containers, including `~/.agents/references/`, must be real
-directories rather than files or directory symlinks. Conflicting files and
-foreign links are preserved.
+links or copies. Resource containers, including `~/.agents/references/`, must be real
+directories rather than files or directory symlinks. Conflicting files, unowned
+directories, and foreign links are preserved.
 
-Reinstalling removes stale links to resources deleted from this checkout.
-Uninstall removes only managed links pointing into this checkout, including
+Reinstalling removes stale links and copies for resources deleted from this checkout.
+Uninstall removes only managed links and copies owned by this checkout, including
 broken links. Neither action claims legacy links from the old `source/` layout.
 
 ## Code Mode settings
