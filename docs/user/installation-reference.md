@@ -78,6 +78,18 @@ removes resource links but leaves the codemode preferences in place. Pi project
 settings and command-line options can still override its user-level default.
 Claude's configured preference does not establish runtime availability.
 
+## claude.ai publishing block
+
+When Claude Code is selected, `install` also adds deny rules to
+`permissions.deny` in `~/.claude/settings.json` for every tool that publishes to
+claude.ai: `Artifact`, `ArtifactComments`, `ArtifactData`, the
+`claude-artifacts` MCP server and the Claude Docs connector
+(`mcp__claude_ai_Claude_Docs`). The list lives in `CLAUDE_DENIED_TOOLS` in
+`scripts/install.ts`. A deny rule blocks the call outright, including in
+bypass-permissions mode, so agent output stays on this machine. Existing allow
+and deny rules are kept, and `permissions.deny`, if present, must be an array of
+strings. `uninstall` leaves the rules in place.
+
 The installer does not change credentials or install agent executables.
 These settings changes apply to the checkout installer, not Home Manager.
 
