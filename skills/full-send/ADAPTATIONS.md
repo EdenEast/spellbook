@@ -5,32 +5,29 @@ Adopted the `full-send` skill from Theo Browne's tstack (`t3dotgg/tstack`).
 managed file. The shared [tstack license](../../licenses/t3dotgg-tstack.txt)
 covers this skill.
 
-Preserved the whole workflow: the autonomy grant and its limits, the testing
-permission, the seven steps from change to merge, the proof rules, the merge
-gate, and the rules for asking the user. Preserved model invocation and the
-upstream description, which triggers only on "full send". Kept
-`agents/openai.yaml`, the Codex display metadata.
+Preserved the whole skill unchanged: the autonomy grant and its limits, the
+testing permission, the steps from change to merge, the merge gate, and the
+rules for asking the user. Preserved model invocation and the upstream
+description, which triggers only on "full send". Kept `agents/openai.yaml`,
+the Codex display metadata.
 
-The `file-pr` and `babysit-pr` steps resolve to Spellbook's own skills of the
-same names. They are not adopted from tstack, but they serve the same roles,
-and `babysit-pr` names T3 Code's `watch_pull_request`.
+The `babysit-pr` step resolves to Spellbook's own skill of the same name. It
+is not adopted from tstack, but it serves the same role and names T3 Code's
+`watch_pull_request`.
 
-## Local adjustments
+## Update to b4260d8
 
-- Bundled tstack's `sol-loop` skill as
-  [references/sol-loop.md](references/sol-loop.md), and step 3 links to it
-  instead of invoking a `sol-loop` skill. Full-send is the workflow that runs
-  the loop. Direct review requests use `council` or `interrogate`, so
-  `sol-loop` is not registered as a skill. The reference drops the upstream
-  skill frontmatter; the rest matches `skills/sol-loop/SKILL.md` at the
-  baseline. `full-stop` reaches it through full-send.
+Upstream rewrote the skill shorter and removed the review step. Full-send no
+longer runs `sol-loop`, and it describes the PR body itself instead of calling
+`file-pr`. The new merge step adds an explicit rebase when GitHub reports the
+branch as `BEHIND` or `DIRTY`.
 
-The rest of `SKILL.md` matches the upstream baseline.
+The bundled `references/sol-loop.md` was a local adjustment that only step 3
+used. With that step gone, the reference and its file mapping were removed.
+Direct review requests still use `council` or `interrogate`.
 
 ## Validation
 
-Compared `SKILL.md` and the reference with the pinned upstream files to
-confirm only the step 3 link and the removed frontmatter differ. Checked the
+Compared the files with the upstream tree at the baseline and checked the
 source record, license, links, and catalog entry with `npm test`. A live
-full-send run was not exercised. The review step needs GPT Sol; without it,
-sol-loop reports the blocker instead of substituting a model.
+full-send run was not exercised.

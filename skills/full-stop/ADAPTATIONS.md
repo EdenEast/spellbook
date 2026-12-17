@@ -6,13 +6,17 @@ complete upstream skill tree. The shared
 [tstack license](../../licenses/t3dotgg-tstack.txt) covers this skill.
 
 Preserved the whole skill unchanged, including `agents/openai.yaml`, the Codex
-display metadata. Full-stop reads [full-send](../full-send/SKILL.md) for its
-workflow and replaces only the merge and report steps. It needs `full-send`
-installed beside it, and inherits that skill's local adjustment: the review
-step follows full-send's bundled `sol-loop` reference.
+display metadata.
+
+## Update to b4260d8
+
+Upstream made full-stop standalone. It no longer reads full-send; it lists its
+own permissions and steps. It also adds a "WIP on pushback" rule: when the user
+pushes back on an open PR, convert it to draft and prefix the title with `WIP:`
+before working on it. Full-stop no longer depends on full-send being installed.
 
 ## Validation
 
-Compared the files with the pinned upstream tree and checked the source
-record, license, links, and catalog entry with `npm test`. A live full-stop
-run was not exercised.
+Compared the files with the upstream tree at the baseline and checked the
+source record, license, links, and catalog entry with `npm test`. A live
+full-stop run was not exercised.
