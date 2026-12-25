@@ -1,0 +1,11 @@
+schema_version = 1
+mode = "adopt"
+
+[upstream]
+repository = "https://github.com/t3dotgg/tstack.git"
+path = "skills/takeover"
+base_revision = "b4260d887cf22bd26617cdf86847138577d46414"
+license = "../../licenses/t3dotgg-tstack.txt"
+
+[upstream.files]
+"SKILL.md" = "skills/takeover/SKILL.md"

@@ -1,51 +1,49 @@
 ---
 name: babysit-pr
-description: Monitor a pull request through review and CI. Use when the user asks to monitor, watch or babysit a PR.
+description: Monitor a pull request through review and CI. Use when the user asks to monitor, watch, or babysit a PR.
 ---
 
 # Babysit PR
 
-## Watching the PR
+## Waiting
 
-Use the harness's native PR monitor; in T3 Code, use `watch_pull_request` when
-available. Otherwise, read [the watcher reference](references/watch-pr.md) and
-use the bundled GitHub script. Run only one monitor per PR. If neither is
-available, poll with increasing waits while checks run.
+Never write your own polling or `sleep` loop. Use one watcher per PR:
 
-Identify expected review bots from repository configuration and prior activity,
-including bots not yet scheduled. After each push, wait for their results on the
-latest head. Inspect feedback before acting on green CI; resume watching after
-fixes. Stay quiet when nothing changes.
+- **In T3 Code:** Handle current checks and comments first, then call
+  `watch_pull_request` and end your turn. Call `unwatch_pull_request` before
+  handing off, blocking, or asking the user a question.
+- **Outside T3 Code:** Run `scripts/pr-wait <pr> [--repo owner/name] [--until ready|green|any-change]`
+  from this skill's directory (exit 0 = ready/merged, 1 = needs action, 2 = bad
+  input).
 
-## Handling feedback
+If a wake needs no action, end your turn silently (never post "still waiting").
+If watching fails on GitHub rate limits, check
+`gh api rate_limit --jq .resources.graphql` and use REST endpoints
+(`gh api repos/<owner>/<repo>/pulls/<n>` and `.../commits/<sha>/check-runs`)
+when GraphQL is low.
 
-Verify findings against the source before changing code. Check feedback freshness
-against the latest push; distinguish repository failures from infrastructure
-flakes. Fix real findings and CI failures within the user's original scope.
-Reply with a written reason and resolve bot comments you dismiss. Format replies
-on the user's behalf as:
+## Reviews and CI
 
-```md
-[MODEL-SLUG] RESPONDING ON BEHALF OF @EdenEast
----
+- Act only on checks and comments newer than the latest push. Verify every bot
+  finding against the code before changing anything, and separate real breaks
+  from CI flakes.
+- Read `.macroscope/check-run-agents/*.md` if present before replying to
+  Macroscope findings.
+- CodeRabbit is advisory: fix real bugs it catches, but never wait for it or
+  hold a merge on it.
+- Dismiss false positives or low-value asks with a written reason and resolve
+  the thread (`leaving-pr-comments`).
+- Keep the PR small: prove each fix, keep a permanent test only if it clears
+  the repo's testing bar, and prefer deleting or narrowing code. If review
+  fixes start growing the PR meaningfully, stop immediately and check with the
+  user.
 
-[actual reply]
-```
+## Base branch and merge
 
-Read the PR's actual base branch and monitor it, preserving the parent of stacked
-PRs. Update the branch only when needed and authorized; do not assume `main` or
-overwrite collaborators' work. If an overlapping PR makes this one obsolete,
-stop and report it; ask before closing unless already authorized.
-
-## Finishing
-
-Stop when the latest head's required checks and expected review automation pass
-or skip, feedback is handled, threads are resolved, and there are no conflicts
-or requested changes. Missing required checks and unknown conflict status do not
-establish completion. If an expected bot check remains absent after a bounded
-wait, investigate its trigger and report the blocker instead of silently waiting
-forever or treating absence as success. Human
-approval, draft status, optional CI, and the human `Code Review Gate` do not
-prolong babysitting; report remaining human merge gates separately.
-
-End monitoring if the PR is merged or closed. Merge only on explicit request.
+- Run `git fetch` and check `main` before calling the PR ready or merging
+  (`watch_pull_request` alerts on conflicts, not `BEHIND`). Rebase if `BEHIND`,
+  `DIRTY`, or if new base commits touch this PR's files.
+- If another PR makes this one obsolete, unwatch, report it, and ask before
+  closing unless closure was authorized.
+- Merge only if explicitly requested; otherwise unwatch and report that the PR
+  is ready.
