@@ -22,15 +22,8 @@ fixes. Stay quiet when nothing changes.
 Verify findings against the source before changing code. Check feedback freshness
 against the latest push; distinguish repository failures from infrastructure
 flakes. Fix real findings and CI failures within the user's original scope.
-Reply with a written reason and resolve bot comments you dismiss. Format replies
-on the user's behalf as:
-
-```md
-[MODEL-SLUG] RESPONDING ON BEHALF OF @EdenEast
----
-
-[actual reply]
-```
+Reply with a written reason and resolve bot comments you dismiss. Use
+`leaving-pr-comments` for every reply.
 
 Read the PR's actual base branch and monitor it, preserving the parent of stacked
 PRs. Update the branch only when needed and authorized; do not assume `main` or
