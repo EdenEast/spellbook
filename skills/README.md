@@ -12,7 +12,7 @@ explicit invocation. Their task instructions still determine when an action is a
 | [arena](arena/SKILL.md) | Running parallel candidates at one task from model roles, picking a base against a rubric, and grafting the strongest parts of the others into it. |
 | [architect](architect/SKILL.md) | Sketching types, signatures, and module structure through an arena of design candidates before implementing against the chosen sketch. |
 | [automate-me](automate-me/SKILL.md) | Turning the user's working style into a personal `-mode` skill from mined transcripts and a few structured questions, or updating it. |
-| [babysit-pr](babysit-pr/SKILL.md) | Monitoring a requested PR through review and CI using T3 Code or the bundled GitHub watcher. Script usage is in a separate reference; merging requires an explicit request. |
+| [babysit-pr](babysit-pr/SKILL.md) | Monitoring a requested PR through review and CI with T3 Code's watcher or the bundled `pr-wait` script. Merging requires an explicit request. |
 | [catch-up](catch-up/SKILL.md) | Getting back into an old thread when the user says "catch up": drop finished or obsolete work, or rebase it and summarize where it stands. |
 | [commit](commit/SKILL.md) | Creating a requested Git or Jujutsu commit, or drafting a commit message. |
 | [council](council/SKILL.md) | Getting review or feedback from the latest Claude Opus, GPT Sol, and Gemini Neon models when the user says "council", with scored rounds recorded in the PR description. |

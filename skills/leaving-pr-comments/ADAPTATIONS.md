@@ -7,8 +7,7 @@ covers this skill.
 
 Preserved `SKILL.md` unchanged: the note-callout attribution, the model-name
 rules, the privacy check, where the format applies, and the comment style.
-`catch-up`, `modernize`, and `takeover` depend on it, and Spellbook's own
-`babysit-pr` uses it for replies.
+`babysit-pr`, `catch-up`, `modernize`, and `takeover` depend on it.
 
 ## Declined
 

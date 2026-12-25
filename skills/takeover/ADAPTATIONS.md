@@ -6,10 +6,10 @@ Adopted the `takeover` skill from Theo Browne's tstack (`t3dotgg/tstack`).
 covers this skill.
 
 Preserved `SKILL.md` unchanged: credit preservation, the replacement-PR
-default, and independent verification. Its `modernize` and
-`leaving-pr-comments` steps resolve to the skills adopted from the same
-tstack baseline. `file-pr` and `babysit-pr` resolve to Spellbook's own
-skills of the same names.
+default, and independent verification. Its `modernize`,
+`babysit-pr`, and `leaving-pr-comments` steps resolve to the skills adopted
+from the same tstack baseline. `file-pr` resolves to Spellbook's own skill of
+the same name.
 
 ## Declined
 

@@ -10,9 +10,8 @@ testing permission, the steps from change to merge, the merge gate, and the
 rules for asking the user. Preserved model invocation and the upstream
 description, which triggers only on "full send".
 
-The `babysit-pr` step resolves to Spellbook's own skill of the same name. It
-is not adopted from tstack, but it serves the same role and names T3 Code's
-`watch_pull_request`.
+The `babysit-pr` step resolves to the skill adopted from the same tstack
+baseline.
 
 ## Update to b4260d8
 
