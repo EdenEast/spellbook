@@ -14,8 +14,6 @@ role per reviewer, so each reviewer keeps the usual fallback order. The
 the `arena cross-judge` role; arena picks its first entry from another vendor.
 Automate-me's miners, which upstream sizes through poteto-mode, take the
 `automate-me miners` role.
-The local `brainstorm` skill's cold reader takes the `brainstorm builder` role,
-which has no upstream counterpart and picks another vendor like the cross-judge.
 
 Local decisions:
 
@@ -46,7 +44,7 @@ Local decisions:
 ## Validation
 
 Checked that the roles match the role names in the `how`, `why`, `interrogate`,
-`arena`, `architect`, `automate-me`, and `brainstorm` skills,
+`arena`, `architect`, and `automate-me` skills,
 that every default model appears in T3 Code's live provider catalog on
 2026-12-05, and that the upstream license is unchanged. This does not prove each
 harness's native subagent tool accepts every model or effort.

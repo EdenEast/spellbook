@@ -2,7 +2,7 @@
 
 Active skills live in this directory. The installer discovers each `SKILL.md`
 and makes the skill and its supporting files available together. These skills
-allow model invocation by default; arena, architect, automate-me, brainstorm, how,
+allow model invocation by default; arena, architect, automate-me, how,
 why, create-verification-skill, in-your-own-words, interrogate,
 maintain-verification-skill, retro, teach, technical-writing, and wait-what require
 explicit invocation. Their task instructions still determine when an action is authorized.
@@ -13,7 +13,6 @@ explicit invocation. Their task instructions still determine when an action is a
 | [architect](architect/SKILL.md) | Sketching types, signatures, and module structure through an arena of design candidates before implementing against the chosen sketch. |
 | [automate-me](automate-me/SKILL.md) | Turning the user's working style into a personal `-mode` skill from mined transcripts and a few structured questions, or updating it. |
 | [babysit-pr](babysit-pr/SKILL.md) | Monitoring a requested PR through review and CI using T3 Code or the bundled GitHub watcher. Script usage is in a separate reference; merging requires an explicit request. |
-| [brainstorm](brainstorm/SKILL.md) | Turning a vague idea into a confirmed brief an agent can build from: intent interview, explored directions, decision rounds, a closing restatement in its own words, and a cold builder check. Nothing is built before approval. |
 | [commit](commit/SKILL.md) | Creating a requested Git or Jujutsu commit, or drafting a commit message. |
 | [council](council/SKILL.md) | Getting review or feedback from the latest Claude Opus, GPT Sol, and Gemini Neon models when the user says "council", with scored rounds recorded in the PR description. |
 | [create-verification-skill](create-verification-skill/SKILL.md) | Generating and proving a project-local app verification skill with a maintained feature map. |
@@ -21,13 +20,10 @@ explicit invocation. Their task instructions still determine when an action is a
 | [full-send](full-send/SKILL.md) | Taking work to a merged PR unattended when the user says "full send": proof, filing, babysitting, and merging once the merge gate passes. |
 | [full-stop](full-stop/SKILL.md) | Taking work to a PR when the user says "full stop", but stopping with the PR ready for the user to merge. |
 | [how](how/SKILL.md) | Explaining runtime behavior, subsystem architecture, or ownership and layering; investigates inline by default. |
-| [html-communication](html-communication/SKILL.md) | Creating and publishing readable HTML communication documents through Postplan. |
 | [in-your-own-words](in-your-own-words/SKILL.md) | Restating the user's goals and the problem they are trying to solve. |
 | [interrogate](interrogate/SKILL.md) | Adversarially reviewing code changes with one reviewer per model role, then judging every finding as act on, consider, noted, or dismissed. Does not apply changes. |
 | [maintain-verification-skill](maintain-verification-skill/SKILL.md) | Auditing an existing verification skill and feature map against source and live app behavior. |
-| [postplan-read](postplan-read/SKILL.md) | Reading a supplied `postplan.dev` URL using `curl`. |
 | [retro](retro/SKILL.md) | Reviewing a requested coding session to suggest improvements to the agent environment, ordered by severity. |
-| [summarization](summarization/SKILL.md) | Summarizing documents, conversations, research, or technical content. |
 | [teach](teach/SKILL.md) | Learning a change or subsystem through a plain explanation grounded in `how` and `why`, at the learner's pace. |
 | [technical-writing](technical-writing/SKILL.md) | Writing or reviewing docs, RFCs, READMEs, PR descriptions, or commit messages using pstack's layered writing standard. Uses the included unslop skill. |
 | [unslop](unslop/SKILL.md) | Drafting or editing prose to remove AI writing patterns while preserving meaning and voice. |
