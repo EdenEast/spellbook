@@ -201,17 +201,18 @@ test("T3 service opt-out preserves other settings and survives reinstall and uni
   const logs: string[] = [];
   options.log = (message) => logs.push(message);
   await run("status", options);
-  assert.ok(logs.includes(`T3 Code service telemetry opt-out not configured: ${path}`));
+  assert.ok(logs.includes("  settings      T3 Code telemetry opt-out (~/.t3/service.env)"));
   await run("install", { ...options, dryRun: true });
-  assert.ok(logs.includes(`DRY RUN disable T3 Code service telemetry: ${path}`));
+  assert.ok(logs.includes("Would update (3)"));
   assert.equal(await readFile(path, "utf8"), original);
 
   await run("install", options);
   const configured = await readFile(path, "utf8");
   assert.ok(configured.startsWith(original));
   assert.deepEqual(parseEnv(configured), { T3CODE_PORT: "3773", T3CODE_TELEMETRY_ENABLED: "false" });
+  logs.length = 0;
   await run("status", options);
-  assert.ok(logs.includes(`T3 Code service telemetry opt-out configured: ${path}`));
+  assert.deepEqual(logs, ["Up to date (3)"]);
   await run("install", options);
   await run("uninstall", options);
   assert.equal(await readFile(path, "utf8"), configured);
@@ -422,4 +423,63 @@ test("Antigravity copied skills update on source changes, migrate legacy symlink
   await assert.rejects(run("install", options), /conflict/);
   await run("uninstall", options);
   assert.equal(await readFile(join(destination, "SKILL.md"), "utf8"), "personal skill\n");
+});
+
+test("the report groups resources by outcome and lists every skill", async (t) => {
+  const options = { ...await fixture(t), targets: ["claude" as const, "antigravity" as const] };
+  await instructions(options);
+  await skill(options, "keep");
+  await skill(options, "gone");
+  const logs: string[] = [];
+  const report = async (action: "install" | "uninstall" | "status", dryRun = false) => {
+    logs.length = 0;
+    await run(action, { ...options, dryRun, log: (message) => logs.push(message) });
+    return logs;
+  };
+
+  assert.deepEqual(await report("install"), [
+    "Installed (2)",
+    "  instructions  ~/.claude/CLAUDE.md",
+    "  instructions  ~/.gemini/AGENTS.md",
+    "Updated (2)",
+    "  settings      Claude codemode and claude.ai publishing block (~/.claude/settings.json)",
+    "  settings      T3 Code telemetry opt-out (~/.t3/service.env)",
+    "",
+    "Skills (2)",
+    "  gone  installed",
+    "  keep  installed",
+  ]);
+  assert.deepEqual(await report("install"), ["Unchanged (4)", "", "Skills (2)", "  gone  unchanged", "  keep  unchanged"]);
+
+  await rm(join(options.root, "skills/gone"), { recursive: true });
+  await skill(options, "new");
+  await writeFile(join(options.root, "skills/keep/extra.md"), "extra\n");
+  assert.deepEqual(await report("status"), [
+    "Up to date (4)",
+    "",
+    "Skills (3)",
+    "  gone  stale, source removed",
+    "  keep  needs update (Antigravity); up to date elsewhere",
+    "  new   not installed",
+  ]);
+  assert.deepEqual(await report("install", true), [
+    "Dry run: nothing was changed.",
+    "",
+    "Unchanged (4)",
+    "",
+    "Skills (3)",
+    "  gone  would remove",
+    "  keep  would update (Antigravity); unchanged elsewhere",
+    "  new   would install",
+  ]);
+  await report("install");
+  assert.deepEqual(await report("uninstall"), [
+    "Removed (2)",
+    "  instructions  ~/.claude/CLAUDE.md",
+    "  instructions  ~/.gemini/AGENTS.md",
+    "",
+    "Skills (2)",
+    "  keep  removed",
+    "  new   removed",
+  ]);
 });
