@@ -6,10 +6,7 @@ and reasoning effort for each role. Edit a line to change a role's choice.
 ## Roles
 
 ```text
-how explorer: openai/gpt-6-luna low, anthropic/claude-haiku-5-5 low
 how explainer: anthropic/claude-opus-5-5 medium, openai/gpt-6.1-sol medium, google/gemini-4-neon medium
-why investigators: openai/gpt-6-luna low, anthropic/claude-haiku-5-5 low
-why synthesizer: anthropic/claude-opus-5-5 medium, openai/gpt-6.1-sol medium, google/gemini-4-neon medium
 interrogate reviewer A: anthropic/claude-opus-5-5 high, openai/gpt-6.1-sol high, google/gemini-4-neon high
 interrogate reviewer B: openai/gpt-6.1-sol high, google/gemini-4-neon high, anthropic/claude-opus-5-5 high
 interrogate reviewer C: google/gemini-4-neon high, anthropic/claude-opus-5-5 high, openai/gpt-6.1-sol high
@@ -17,9 +14,6 @@ arena runner A: anthropic/claude-opus-5-5 medium, openai/gpt-6.1-sol medium, goo
 arena runner B: openai/gpt-6.1-sol medium, google/gemini-4-neon medium, anthropic/claude-opus-5-5 medium
 arena runner C: google/gemini-4-neon medium, anthropic/claude-opus-5-5 medium, openai/gpt-6.1-sol medium
 arena cross-judge: anthropic/claude-opus-5-5 high, openai/gpt-6.1-sol high, google/gemini-4-neon high
-architect runner A: anthropic/claude-opus-5-5 medium, openai/gpt-6.1-sol medium, google/gemini-4-neon medium
-architect runner B: openai/gpt-6.1-sol medium, google/gemini-4-neon medium, anthropic/claude-opus-5-5 medium
-architect runner C: google/gemini-4-neon medium, anthropic/claude-opus-5-5 medium, openai/gpt-6.1-sol medium
 automate-me miners: openai/gpt-6-luna low, anthropic/claude-haiku-5-5 low
 ```
 
@@ -34,8 +28,7 @@ judgment roles prefer different vendors so their usage draws on separate
 subscriptions. Interrogate reviewers run at `high` because the skill is invoked
 explicitly, and each prefers a different vendor because model diversity is the
 review's signal. Add or remove `interrogate reviewer <label>` lines to change
-the panel size. Arena and architect runners follow the same pattern for
-candidates. The arena
+the panel size. Arena runners follow the same pattern for candidates. The arena
 cross-judge takes the first entry whose vendor differs from the session model's.
 Automate-me miners read transcripts, so they run like the other file-reading workers.
 

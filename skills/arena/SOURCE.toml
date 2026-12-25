@@ -4,7 +4,7 @@ mode = "adopt"
 [upstream]
 repository = "https://github.com/cursor/plugins.git"
 path = "pstack/skills/arena"
-base_revision = "ad267954814a2d6ba4e6784de4bb21dad0c98712"
+base_revision = "559923e0c8236ab1ca43d0ccf56a634248053548"
 license = "../../licenses/pstack.txt"
 
 [upstream.files]
