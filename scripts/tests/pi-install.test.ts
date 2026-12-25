@@ -63,10 +63,14 @@ test("Pi install re-enables an explicitly disabled built-in codemode extension",
 test("dry run and status report missing codemode without writing", async (t) => {
   const { options, path } = await fixture(t);
   const logs: string[] = [];
+  const line = "  settings      Pi codemode (~/.pi/agent/settings.json)";
   await run("install", { ...options, dryRun: true, log: (line) => logs.push(line) });
+  assert.ok(logs.some((entry) => entry.startsWith("Would update")));
+  assert.ok(logs.includes(line));
+  logs.length = 0;
   await run("status", { ...options, log: (line) => logs.push(line) });
-  assert.ok(logs.includes(`DRY RUN enable codemode: ${path}`));
-  assert.ok(logs.includes(`codemode not configured: ${path}`));
+  assert.match(logs[0], /^Not installed/);
+  assert.ok(logs.includes(line));
   assert.deepEqual(await readdir(join(options.home, ".pi/agent")), []);
 });
 

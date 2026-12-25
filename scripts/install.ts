@@ -9,8 +9,12 @@ type Action = "install" | "uninstall" | "status";
 type State = "installed" | "missing" | "outdated" | "conflict" | "stale";
 type Mode = "symlink" | "copy";
 type Link = { source: string; destination: string; state: State };
-type Resource = Link & { mode: Mode };
-type Collection = { source: string; destination: string; kind: "skill" | "extension"; mode: Mode };
+type Kind = "instructions" | "references" | "skill" | "extension";
+/** `agents` names who reads the resource, for the report; empty when the kind says enough. */
+type Resource = Link & { mode: Mode; kind: Kind; agents: string[] };
+type Collection = { source: string; destination: string; kind: "skill" | "extension"; mode: Mode; agents: string[] };
+
+const agentNames: Record<Target, string> = { codex: "Codex", claude: "Claude", pi: "Pi", antigravity: "Antigravity" };
 
 const SOURCE_MARKER = ".spellbook-source";
 
@@ -52,16 +56,17 @@ function collections({ root, home, targets }: Options): Collection[] {
     // does not trip Antigravity's hardcoded boundary check on symlink escapes.
     antigravity: { path: ".gemini/config/skills", mode: "copy" },
   };
-  const seen = new Set<string>();
-  const result: Collection[] = [];
-  for (const target of targets) {
+  // Agents that share a skills directory share one collection.
+  const skills = new Map<string, Collection>();
+  for (const target of new Set(targets)) {
     const { path, mode } = skillDestinations[target];
-    if (seen.has(path)) continue;
-    seen.add(path);
-    result.push({ source: join(root, "skills"), destination: join(home, path), kind: "skill", mode });
+    const existing = skills.get(path);
+    if (existing) existing.agents.push(agentNames[target]);
+    else skills.set(path, { source: join(root, "skills"), destination: join(home, path), kind: "skill", mode, agents: [agentNames[target]] });
   }
+  const result = [...skills.values()];
   if (targets.includes("pi")) {
-    result.push({ source: join(root, "pi/extensions"), destination: join(home, ".pi/agent/extensions"), kind: "extension", mode: "symlink" });
+    result.push({ source: join(root, "pi/extensions"), destination: join(home, ".pi/agent/extensions"), kind: "extension", mode: "symlink", agents: [] });
   }
   return result;
 }
@@ -175,8 +180,8 @@ async function referenceLinks({ root, home, targets }: Options): Promise<Link[]>
 
 async function planResources(options: Options): Promise<Resource[]> {
   const resources: Resource[] = [
-    ...(await instructionLinks(options)).map((link) => ({ ...link, mode: "symlink" as const })),
-    ...(await referenceLinks(options)).map((link) => ({ ...link, mode: "symlink" as const })),
+    ...(await instructionLinks(options)).map((link) => ({ ...link, mode: "symlink" as const, kind: "instructions" as const, agents: [] })),
+    ...(await referenceLinks(options)).map((link) => ({ ...link, mode: "symlink" as const, kind: "references" as const, agents: [] })),
   ];
   for (const collection of collections(options)) {
     const names = await discover(collection);
@@ -204,7 +209,7 @@ async function planResources(options: Options): Promise<Resource[]> {
       } else {
         state = "conflict";
       }
-      resources.push({ source, destination, state, mode: collection.mode });
+      resources.push({ source, destination, state, mode: collection.mode, kind: collection.kind, agents: collection.agents });
     }
     // Inspect ownership metadata, so deleted source files can still be uninstalled.
     for (const entry of await entries(collection.destination)) {
@@ -215,7 +220,7 @@ async function planResources(options: Options): Promise<Resource[]> {
         ? await ownedSource(destination)
         : await linkTarget(destination).then((source) => source ? { kind: "symlink" as const, source } : undefined);
       if (owned && dirname(owned.source) === resolve(collection.source) && entry.name === nameAtDestination(basename(owned.source))) {
-        resources.push({ source: owned.source, destination, state: "stale", mode: collection.mode });
+        resources.push({ source: owned.source, destination, state: "stale", mode: collection.mode, kind: collection.kind, agents: collection.agents });
       }
     }
   }
@@ -257,7 +262,7 @@ async function piSettings(options: Options) {
   }
   const disabledExtension = extensions?.includes("-builtin:codemode");
   if (extensions && disabledExtension) settings.extensions = extensions.filter((entry) => entry !== "-builtin:codemode");
-  return { path, content: `${JSON.stringify(settings, null, 2)}\n`, changed: !enabled || disabledExtension, messages: codemodeMessages };
+  return { path, content: `${JSON.stringify(settings, null, 2)}\n`, changed: !enabled || disabledExtension, label: "Pi codemode" };
 }
 
 /**
@@ -271,8 +276,6 @@ export const CLAUDE_DENIED_TOOLS = [
   "mcp__claude-artifacts",
   "mcp__claude_ai_Claude_Docs",
 ];
-
-const codemodeMessages = { install: "enable codemode", missing: "codemode not configured", configured: "codemode configured" };
 
 async function claudeSettings(options: Options) {
   if (!options.targets.includes("claude")) return undefined;
@@ -310,12 +313,7 @@ async function claudeSettings(options: Options) {
   const changed = env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE !== "1" || missing.length > 0;
   settings.env = { ...env, CLAUDE_CODE_EXPERIMENTAL_CODE_MODE: "1" };
   settings.permissions = { ...permissions, deny: [...deny, ...missing] };
-  const messages = {
-    install: "enable codemode and block claude.ai publishing",
-    missing: "codemode or claude.ai publishing block not configured",
-    configured: "codemode and claude.ai publishing block configured",
-  };
-  return { path, content: `${JSON.stringify(settings, null, 2)}\n`, changed, messages };
+  return { path, content: `${JSON.stringify(settings, null, 2)}\n`, changed, label: "Claude codemode and claude.ai publishing block" };
 }
 
 async function t3ServiceEnvironment({ home, t3Home, targets }: Options) {
@@ -330,12 +328,8 @@ async function t3ServiceEnvironment({ home, t3Home, targets }: Options) {
   if (existing && !existing.isFile()) throw new Error(`Expected a regular T3 Code service environment file: ${path}`);
   const original = existing ? await readFile(path, "utf8") : "";
   const env = parseEnv(original);
-  const messages = {
-    install: "disable T3 Code service telemetry",
-    missing: "T3 Code service telemetry opt-out not configured",
-    configured: "T3 Code service telemetry opt-out configured",
-  };
-  if (env.T3CODE_TELEMETRY_ENABLED === "false") return { path, content: original, changed: false, messages };
+  const label = "T3 Code telemetry opt-out";
+  if (env.T3CODE_TELEMETRY_ENABLED === "false") return { path, content: original, changed: false, label };
 
   // T3's launcher uses Node's dotenv parser: the last assignment wins.
   // Append rather than risk editing an assignment inside a multiline value.
@@ -345,7 +339,98 @@ async function t3ServiceEnvironment({ home, t3Home, targets }: Options) {
   if (!isDeepStrictEqual(parseEnv(content), { ...env, T3CODE_TELEMETRY_ENABLED: "false" })) {
     throw new Error(`Cannot safely set T3 Code telemetry in ${path}. Check the dotenv syntax.`);
   }
-  return { path, content, changed: true, messages };
+  return { path, content, changed: true, label };
+}
+
+/** What happened, or would happen, to one resource or setting. */
+type Outcome = "install" | "update" | "remove" | "unchanged" | "missing" | "outdated" | "stale" | "conflict";
+type ReportItem = { outcome: Outcome; kind: Kind | "settings"; destination: string; label?: string; agents?: string[] };
+
+/**
+ * Report sections per action, in display order. Outcomes without a section are not shown.
+ * Count-only sections list no items, so routine runs stay short; skills always list every skill.
+ */
+const sections: Record<Action, { outcome: Outcome; heading: string; dryRunHeading?: string; countOnly?: boolean }[]> = {
+  install: [
+    { outcome: "install", heading: "Installed", dryRunHeading: "Would install" },
+    { outcome: "update", heading: "Updated", dryRunHeading: "Would update" },
+    { outcome: "remove", heading: "Removed", dryRunHeading: "Would remove" },
+    { outcome: "unchanged", heading: "Unchanged", countOnly: true },
+  ],
+  uninstall: [
+    { outcome: "remove", heading: "Removed", dryRunHeading: "Would remove" },
+    { outcome: "conflict", heading: "Skipped, not managed by spellbook" },
+    { outcome: "missing", heading: "Not installed", countOnly: true },
+  ],
+  status: [
+    { outcome: "missing", heading: "Not installed" },
+    { outcome: "outdated", heading: "Needs update" },
+    { outcome: "stale", heading: "Stale, source removed" },
+    { outcome: "conflict", heading: "Conflict, not managed by spellbook" },
+    { outcome: "unchanged", heading: "Up to date", countOnly: true },
+  ],
+};
+
+const kindLabels: Record<ReportItem["kind"], string> = {
+  instructions: "instructions",
+  references: "references",
+  skill: "skills",
+  extension: "extensions",
+  settings: "settings",
+};
+
+/**
+ * Renders the report: other resources grouped by outcome, then one line per skill.
+ * A skill whose outcome differs between agents names the agents for each outcome.
+ */
+function report(action: Action, items: ReportItem[], { home, dryRun }: Options): string[] {
+  const short = (path: string) => path === home ? "~" : path.startsWith(`${home}/`) ? `~${path.slice(home.length)}` : path;
+  const heading = (section: typeof sections[Action][number]) => (dryRun && section.dryRunHeading) || section.heading;
+  const lines: string[] = dryRun ? ["Dry run: nothing was changed.", ""] : [];
+
+  for (const section of sections[action]) {
+    const matching = items.filter((item) => item.kind !== "skill" && item.outcome === section.outcome);
+    if (!matching.length) continue;
+    lines.push(`${heading(section)} (${matching.length})`);
+    if (section.countOnly) continue;
+    const rows = new Map<string, { kind: ReportItem["kind"]; where: string; names: string[] }>();
+    for (const item of matching) {
+      const grouped = item.kind === "extension";
+      const where = grouped ? `${short(dirname(item.destination))}: ` : "";
+      const name = grouped ? basename(item.destination)
+        : item.label ? `${item.label} (${short(item.destination)})` : short(item.destination);
+      const key = `${item.kind}\0${grouped ? where : name}`;
+      const row = rows.get(key) ?? { kind: item.kind, where, names: [] };
+      row.names.push(name);
+      rows.set(key, row);
+    }
+    for (const { kind, where, names } of rows.values()) lines.push(`  ${kindLabels[kind].padEnd(14)}${where}${names.join(", ")}`);
+  }
+
+  const skills = new Map<string, ReportItem[]>();
+  for (const item of items.filter((item) => item.kind === "skill")) {
+    const name = basename(item.destination);
+    skills.set(name, [...skills.get(name) ?? [], item]);
+  }
+  if (!skills.size) return lines;
+  if (lines.length && lines.at(-1) !== "") lines.push("");
+  lines.push(`Skills (${skills.size})`);
+  const width = Math.max(...[...skills.keys()].map((name) => name.length)) + 2;
+  for (const name of [...skills.keys()].sort()) {
+    const outcomes = skills.get(name)!;
+    const parts = sections[action].flatMap((section) => {
+      const matching = outcomes.filter((item) => item.outcome === section.outcome);
+      if (!matching.length) return [];
+      const word = heading(section).toLowerCase();
+      if (matching.length === outcomes.length) return [word];
+      if (section.countOnly) return [`${word} elsewhere`];
+      return [`${word} (${matching.flatMap((item) => item.agents ?? []).join(", ")})`];
+    });
+    // Count-only outcomes read as "elsewhere", so they go last.
+    parts.sort((a, b) => Number(a.endsWith(" elsewhere")) - Number(b.endsWith(" elsewhere")));
+    lines.push(`  ${name.padEnd(width)}${parts.join("; ")}`);
+  }
+  return lines;
 }
 
 export async function run(action: Action, options: Options): Promise<void> {
@@ -361,19 +446,24 @@ export async function run(action: Action, options: Options): Promise<void> {
     ? [await piSettings(options), await claudeSettings(options), await t3ServiceEnvironment(options)]
       .filter((entry) => entry !== undefined)
     : [];
-  for (const entry of settings) {
-    const { install, missing, configured } = entry.messages;
-    log(`${options.dryRun ? "DRY RUN " : ""}${entry.changed ? action === "install" ? install : missing : configured}: ${entry.path}`);
+  const items: ReportItem[] = settings.map((entry) => ({
+    outcome: !entry.changed ? "unchanged" : action === "install" ? "update" : "missing",
+    kind: "settings",
+    destination: entry.path,
+    label: entry.label,
+  }));
+  if (!resources.length && !settings.length) {
+    log("No instructions, skills, references, or extensions to manage.");
+    return;
   }
-  if (!resources.length && !settings.length) log("No instructions, skills, references, or extensions to manage.");
   for (const resource of resources) {
     const remove = (action === "uninstall" && (resource.state === "installed" || resource.state === "outdated"))
       || (action !== "status" && resource.state === "stale");
     const write = action === "install" && (resource.state === "missing" || resource.state === "outdated");
-    const label = remove ? "remove"
-      : write ? (resource.mode === "copy" ? (resource.state === "outdated" ? "update" : "copy") : "link")
-      : resource.state;
-    log(`${options.dryRun ? "DRY RUN " : ""}${label}: ${resource.destination} -> ${resource.source}`);
+    const outcome: Outcome = remove ? "remove"
+      : write ? (resource.state === "outdated" ? "update" : "install")
+      : resource.state === "installed" ? "unchanged" : resource.state;
+    items.push({ outcome, kind: resource.kind, destination: resource.destination, agents: resource.agents });
     if (options.dryRun) continue;
     if (remove) {
       const owned = resource.mode === "copy"
@@ -418,6 +508,7 @@ export async function run(action: Action, options: Options): Promise<void> {
       await rm(temporary, { recursive: true, force: true });
     }
   }
+  for (const line of report(action, items, options)) log(line);
 }
 
 export async function cli(args = process.argv.slice(2)): Promise<void> {

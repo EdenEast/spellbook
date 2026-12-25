@@ -31,6 +31,15 @@ when Home Manager customizes their configuration paths.
 `--target codex|claude|pi|antigravity` option selects agents. Without it, all
 four are selected. `--dry-run` reports planned operations without changing links or settings.
 
+Each command prints a short report grouped by outcome. `install` lists what it
+installed, updated, and removed, then counts unchanged resources. `uninstall`
+lists what it removed. `status` lists resources that are not installed, need an
+update, are stale, or conflict with paths spellbook does not manage.
+
+Skills come last, one line per skill with its status. When a skill's status
+differs between agents, the line names the agents, for example
+`needs update (Antigravity); up to date elsewhere`.
+
 ## Link handling
 
 The checkout installer links individual instructions, skill directories, and extensions,
