@@ -42,6 +42,18 @@ the reframe-on-divergence rule, verification, and the synthesis note.
 - Declined the poteto-mode dependency for reasoning level and speed. Each role
   sets effort directly.
 
+## Upstream integration, 2026-12-25
+
+Integrated upstream through `559923e0c823`. Took the cross-judge changes: the
+judge never shares the session model's vendor, the vendor check is reported
+when the session model is unknown, and the judge is skipped, and the skip
+reported, when no other vendor is reachable. Phase D and the synthesis note
+account for a skipped judge. The calling-skill example now names interrogate,
+since architect no longer names its own runners.
+
+Upstream's new default runners and judge models live in the shared model roles,
+not in this skill, so this integration leaves the role lines unchanged.
+
 ## Maintenance
 
 `SOURCE.toml` and this note are local-only files. The shared [pstack license](../../licenses/pstack.txt) covers this skill. Retain these local

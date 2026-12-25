@@ -14,8 +14,8 @@ The principles collection adapts 24 pstack principles. Each document has a rule,
 triggers, application guidance, boundaries, a check, and related references.
 
 The [model roles](../../references/models/README.md) file sets which model and
-reasoning effort each subagent role uses, such as `how explorer` or
-`why synthesizer`. Edit a role's line to change it. Each line lists fallbacks
+reasoning effort each subagent role uses, such as `how explainer` or
+`arena cross-judge`. Edit a role's line to change it. Each line lists fallbacks
 in order, so a role can prefer a Codex model and fall back to a Claude model.
 
 Installed references use `~/.agents/references/spellbook/` for all harnesses.

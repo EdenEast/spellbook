@@ -4,12 +4,8 @@ mode = "adopt"
 [upstream]
 repository = "https://github.com/cursor/plugins.git"
 path = "pstack/skills/interrogate"
-base_revision = "019a6a20592c10bf92869e5740368f578a9997fd"
+base_revision = "559923e0c8236ab1ca43d0ccf56a634248053548"
 license = "../../licenses/pstack.txt"
 
 [upstream.files]
 "SKILL.md" = "pstack/skills/interrogate/SKILL.md"
-"references/code-quality-review.md" = "pstack/skills/interrogate/references/code-quality-review.md"
-"references/lead-judgment.md" = "pstack/skills/interrogate/references/lead-judgment.md"
-"references/reviewer-prompt.md" = "pstack/skills/interrogate/references/reviewer-prompt.md"
-"references/rubric.md" = "pstack/skills/interrogate/references/rubric.md"
