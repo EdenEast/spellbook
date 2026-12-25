@@ -13,6 +13,7 @@ explicit invocation. Their task instructions still determine when an action is a
 | [architect](architect/SKILL.md) | Sketching types, signatures, and module structure through an arena of design candidates before implementing against the chosen sketch. |
 | [automate-me](automate-me/SKILL.md) | Turning the user's working style into a personal `-mode` skill from mined transcripts and a few structured questions, or updating it. |
 | [babysit-pr](babysit-pr/SKILL.md) | Monitoring a requested PR through review and CI using T3 Code or the bundled GitHub watcher. Script usage is in a separate reference; merging requires an explicit request. |
+| [catch-up](catch-up/SKILL.md) | Getting back into an old thread when the user says "catch up": drop finished or obsolete work, or rebase it and summarize where it stands. |
 | [commit](commit/SKILL.md) | Creating a requested Git or Jujutsu commit, or drafting a commit message. |
 | [council](council/SKILL.md) | Getting review or feedback from the latest Claude Opus, GPT Sol, and Gemini Neon models when the user says "council", with scored rounds recorded in the PR description. |
 | [create-verification-skill](create-verification-skill/SKILL.md) | Generating and proving a project-local app verification skill with a maintained feature map. |
@@ -23,7 +24,9 @@ explicit invocation. Their task instructions still determine when an action is a
 | [in-your-own-words](in-your-own-words/SKILL.md) | Restating the user's goals and the problem they are trying to solve. |
 | [interrogate](interrogate/SKILL.md) | Adversarially reviewing code changes with one reviewer per model role, then judging every finding as act on, consider, noted, or dismissed. Does not apply changes. |
 | [maintain-verification-skill](maintain-verification-skill/SKILL.md) | Auditing an existing verification skill and feature map against source and live app behavior. |
+| [modernize](modernize/SKILL.md) | Rebasing an old PR, or when the user says "modernize", and judging whether it should be updated, reworked, or closed. |
 | [retro](retro/SKILL.md) | Reviewing a requested coding session to suggest improvements to the agent environment, ordered by severity. |
+| [takeover](takeover/SKILL.md) | Taking over an existing PR, branch, or agent thread and finishing its goal while keeping the original contributors' credit. |
 | [teach](teach/SKILL.md) | Learning a change or subsystem through a plain explanation grounded in `how` and `why`, at the learner's pace. |
 | [technical-writing](technical-writing/SKILL.md) | Writing or reviewing docs, RFCs, READMEs, PR descriptions, or commit messages using pstack's layered writing standard. Uses the included unslop skill. |
 | [unslop](unslop/SKILL.md) | Drafting or editing prose to remove AI writing patterns while preserving meaning and voice. |
