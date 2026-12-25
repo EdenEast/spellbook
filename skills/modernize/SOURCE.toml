@@ -9,4 +9,3 @@ license = "../../licenses/t3dotgg-tstack.txt"
 
 [upstream.files]
 "SKILL.md" = "skills/modernize/SKILL.md"
-"agents/openai.yaml" = "skills/modernize/agents/openai.yaml"

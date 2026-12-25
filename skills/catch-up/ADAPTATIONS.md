@@ -1,26 +1,21 @@
 # Upstream and local adjustments
 
 Adopted the `catch-up` skill from Theo Browne's tstack (`t3dotgg/tstack`).
-[SOURCE.toml](SOURCE.toml) records the exact upstream baseline and maps the
-complete upstream skill tree. The shared
-[tstack license](../../licenses/t3dotgg-tstack.txt) covers this skill.
+[SOURCE.toml](SOURCE.toml) records the exact upstream baseline and maps
+`SKILL.md`. The shared [tstack license](../../licenses/t3dotgg-tstack.txt)
+covers this skill.
 
-Preserved the rest of the skill unchanged: the DROP or CONTINUE choice, its
+Preserved `SKILL.md` unchanged: the DROP or CONTINUE choice, its
 authorization grant, the cleanup rules, and the ELI5 summary. The T3 Code
 steps (`unwatch_pull_request`, `t3_thread_organize`) stay conditional on
-running in T3 Code.
+running in T3 Code. GitHub comments go through `leaving-pr-comments`, also
+adopted from tstack.
 
-## Comment format
+## Declined
 
-Upstream sends every GitHub comment through tstack's `leaving-pr-comments`
-skill. Spellbook does not adopt that skill. Its reply format already lives in
-`babysit-pr`, and the two formats differ. The reference now points to the
-`babysit-pr` reply header instead.
-
-**Declined**
-
-- Adopting `leaving-pr-comments`: it would add a second, conflicting
-  attribution format beside the one in `babysit-pr`.
+- Omit upstream's `agents/openai.yaml` and its containing directory at the
+  user's request. Keep invocation guidance in `SKILL.md` without
+  OpenAI-specific metadata.
 
 ## Validation
 

@@ -23,6 +23,7 @@ explicit invocation. Their task instructions still determine when an action is a
 | [how](how/SKILL.md) | Explaining runtime behavior, subsystem architecture, or ownership and layering; investigates inline by default. |
 | [in-your-own-words](in-your-own-words/SKILL.md) | Restating the user's goals and the problem they are trying to solve. |
 | [interrogate](interrogate/SKILL.md) | Adversarially reviewing code changes with one reviewer per model role, then judging every finding as act on, consider, noted, or dismissed. Does not apply changes. |
+| [leaving-pr-comments](leaving-pr-comments/SKILL.md) | Leaving any GitHub comment on the user's behalf, with a note-callout attribution and a direct style. |
 | [maintain-verification-skill](maintain-verification-skill/SKILL.md) | Auditing an existing verification skill and feature map against source and live app behavior. |
 | [modernize](modernize/SKILL.md) | Rebasing an old PR, or when the user says "modernize", and judging whether it should be updated, reworked, or closed. |
 | [retro](retro/SKILL.md) | Reviewing a requested coding session to suggest improvements to the agent environment, ordered by severity. |

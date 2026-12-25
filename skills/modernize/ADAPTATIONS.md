@@ -1,25 +1,19 @@
 # Upstream and local adjustments
 
 Adopted the `modernize` skill from Theo Browne's tstack (`t3dotgg/tstack`).
-[SOURCE.toml](SOURCE.toml) records the exact upstream baseline and maps the
-complete upstream skill tree. The shared
-[tstack license](../../licenses/t3dotgg-tstack.txt) covers this skill.
+[SOURCE.toml](SOURCE.toml) records the exact upstream baseline and maps
+`SKILL.md`. The shared [tstack license](../../licenses/t3dotgg-tstack.txt)
+covers this skill.
 
-Preserved the rest of the skill unchanged: the guardrails, the drift checks,
-the MODERNIZE, REWORK, or CLOSE disposition, and the report. Kept
-`agents/openai.yaml`, the Codex display metadata.
+Preserved `SKILL.md` unchanged: the guardrails, the drift checks, the
+MODERNIZE, REWORK, or CLOSE disposition, and the report. Requested PR comments
+go through `leaving-pr-comments`, also adopted from tstack.
 
-## Comment format
+## Declined
 
-Upstream sends every GitHub comment through tstack's `leaving-pr-comments`
-skill. Spellbook does not adopt that skill. Its reply format already lives in
-`babysit-pr`, and the two formats differ. The reference now points to the
-`babysit-pr` reply header instead.
-
-**Declined**
-
-- Adopting `leaving-pr-comments`: it would add a second, conflicting
-  attribution format beside the one in `babysit-pr`.
+- Omit upstream's `agents/openai.yaml` and its containing directory at the
+  user's request. Keep invocation guidance in `SKILL.md` without
+  OpenAI-specific metadata.
 
 ## Validation
 
