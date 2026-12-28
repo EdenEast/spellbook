@@ -20,6 +20,7 @@ explicit invocation. Their task instructions still determine when an action is a
 | [file-pr](file-pr/SKILL.md) | Filing a requested PR with a concise title and description. |
 | [full-send](full-send/SKILL.md) | Taking work to a merged PR unattended when the user says "full send": proof, filing, babysitting, and merging once the merge gate passes. |
 | [full-stop](full-stop/SKILL.md) | Taking work to a PR when the user says "full stop", but stopping with the PR ready for the user to merge. |
+| [grilling](grilling/SKILL.md) | Stress-testing a plan, decision, or idea through rounds of questions with recommended answers until every open decision is settled. |
 | [how](how/SKILL.md) | Explaining runtime behavior, subsystem architecture, or ownership and layering; investigates inline by default. |
 | [in-your-own-words](in-your-own-words/SKILL.md) | Restating the user's goals and the problem they are trying to solve. |
 | [interrogate](interrogate/SKILL.md) | Adversarially reviewing code changes with one reviewer per model role, then judging every finding as act on, consider, noted, or dismissed. Does not apply changes. |
