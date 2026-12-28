@@ -1,0 +1,11 @@
+schema_version = 1
+mode = "adopt"
+
+[upstream]
+repository = "https://github.com/mattpocock/skills.git"
+path = "skills/productivity/grilling"
+base_revision = "558baad362af1352fb24c7998d758ba15ed8d581"
+license = "../../licenses/mattpocock-skills.txt"
+
+[upstream.files]
+"SKILL.md" = "skills/productivity/grilling/SKILL.md"
